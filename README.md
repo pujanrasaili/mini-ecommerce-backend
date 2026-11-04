@@ -4,14 +4,14 @@ A production-ready authentication backend built with Express, Mongoose, and Mong
 
 ## Features
 
-- 🔐 **JWT Authentication** - Access tokens (15min) + Refresh tokens (7d)
-- 📧 **Email Verification** - Secure email verification flow
-- 🔑 **Password Reset** - Forgot/Reset password with secure tokens
-- 🛡️ **Rate Limiting** - Global and auth-specific rate limiting
-- 🔒 **Security** - Helmet, CORS, bcrypt password hashing, account locking
-- 🍪 **HttpOnly Cookies** - Secure token storage
-- 📝 **Input Validation** - Express-validator with detailed error messages
-- 🏗️ **Modular Architecture** - Clean separation of concerns
+- **JWT Authentication** - Access tokens (15min) + Refresh tokens (7d)
+- **Email Verification** - Secure email verification flow
+- **Password Reset** - Forgot/Reset password with secure tokens
+- **Rate Limiting** - Global and auth-specific rate limiting
+- **Security** - Helmet, CORS, bcrypt password hashing, account locking
+- **HttpOnly Cookies** - Secure token storage
+- **Input Validation** - Express-validator with detailed error messages
+- **Modular Architecture** - Clean separation of concerns
 
 ## Tech Stack
 
