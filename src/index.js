@@ -1,5 +1,13 @@
+import dns from 'dns';
+import dotenv from 'dotenv';
 import app from './app.js';
 import connectDB from './config/database.js';
+
+// 1. Force the DNS resolution to use public DNS servers
+dns.setServers(['1.1.1.1', '8.8.8.8']);
+
+// 2. Load the environment variables immediately before anything else runs
+dotenv.config();
 
 const PORT = process.env.PORT || 8000;
 
@@ -14,7 +22,7 @@ const startServer = async () => {
 ╔═══════════════════════════════════════════════════════════╗
 ║  Auth Backend Server                                      ║
 ║  ──────────────────────────────────────────────────────   ║
-║  Environment: ${process.env.NODE_ENV || 'development'.padEnd(42)}║
+║  Environment: ${(process.env.NODE_ENV || 'development').padEnd(42)}║
 ║  Port: ${PORT.toString().padEnd(49)}║
 ║  MongoDB: Connected                                       ║
 ╚═══════════════════════════════════════════════════════════╝
