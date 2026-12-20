@@ -6,7 +6,8 @@ export const generateAccessToken = (user) => {
     {
       id: user._id,
       email: user.email,
-      role: user.role
+      role: user.role,
+      credentialVersion: user.credentialVersion ?? null
     },
     process.env.JWT_SECRET,
     {
@@ -21,6 +22,7 @@ export const generateRefreshToken = (user) => {
     {
       id: user._id,
       type: 'refresh',
+      credentialVersion: user.credentialVersion ?? null,
     },
     process.env.JWT_REFRESH_SECRET,
     {

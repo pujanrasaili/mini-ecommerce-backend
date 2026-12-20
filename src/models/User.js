@@ -54,6 +54,10 @@ const userSchema = new mongoose.Schema({
     userAgent: String,
     ip: String,
   }],
+  credentialVersion: {
+    type: String,
+    default: null,
+  },
   lastLogin: {
     type: Date,
   },
@@ -88,6 +92,7 @@ userSchema.pre('save', async function (next) {
   try {
     const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
+    this.credentialVersion = uuidv4();
     next();
   } catch (error) {
     next(error);

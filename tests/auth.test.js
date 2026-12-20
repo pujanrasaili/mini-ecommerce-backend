@@ -348,6 +348,43 @@ describe('Auth API', () => {
       expect(res.body.success).toBe(true);
     });
 
+    it('should revoke old credentials after password reset', async () => {
+      const user = await User.findById(testUser._id);
+      const token = user.generatePasswordResetToken();
+      await user.save();
+
+      await request(server)
+        .post('/api/auth/reset-password')
+        .send({
+          token,
+          password: 'NewResetPass123!',
+        })
+        .expect(200);
+
+      await request(server)
+        .get('/api/auth/profile')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(401);
+
+      await request(server)
+        .post('/api/auth/refresh')
+        .send({ refreshToken })
+        .expect(401);
+
+      const login = await request(server)
+        .post('/api/auth/login')
+        .send({
+          email: 'test@example.com',
+          password: 'NewResetPass123!',
+        })
+        .expect(200);
+
+      await request(server)
+        .get('/api/auth/profile')
+        .set('Authorization', `Bearer ${login.body.data.accessToken}`)
+        .expect(200);
+    });
+
     it('should reset password with valid token', async () => {
       const user = await User.findOne({ email: 'test@example.com' });
       const token = user.generatePasswordResetToken();

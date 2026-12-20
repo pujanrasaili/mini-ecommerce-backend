@@ -32,6 +32,13 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
+    if (decoded.credentialVersion !== (user.credentialVersion ?? null)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Session expired. Please log in again.',
+      });
+    }
+
     if (user.isLocked) {
       return res.status(401).json({
         success: false,
@@ -96,7 +103,11 @@ export const optionalAuth = async (req, res, next) => {
     if (token) {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(decoded.id).select('-password -refreshTokens');
-      if (user && !user.isLocked) {
+      if (
+        user &&
+        !user.isLocked &&
+        decoded.credentialVersion === (user.credentialVersion ?? null)
+      ) {
         req.user = user;
       }
     }

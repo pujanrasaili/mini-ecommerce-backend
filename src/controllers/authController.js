@@ -190,6 +190,10 @@ const refreshAccessToken = async (req, res, next) => {
       throw new AuthenticationError('User not found');
     }
 
+    if (decoded.credentialVersion !== (user.credentialVersion ?? null)) {
+      throw new AuthenticationError('Session expired. Please log in again.');
+    }
+
     // Check if refresh token exists in user's tokens
     const tokenExists = user.refreshTokens.some(rt => rt.token === refreshToken);
     if (!tokenExists) {
