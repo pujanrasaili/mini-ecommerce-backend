@@ -50,7 +50,7 @@ const userSchema = new mongoose.Schema({
   },
   refreshTokens: [{
     token: { type: String, required: true },
-    createdAt: { type: Date, default: Date.now, expires: '7d' },
+    createdAt: { type: Date, default: Date.now },
     userAgent: String,
     ip: String,
   }],
