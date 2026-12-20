@@ -1,286 +1,240 @@
-# Authentication Backend
+# Mini E-Commerce Backend
 
-A production-ready authentication backend built with Express, Mongoose, and MongoDB Atlas featuring JWT authentication, email verification, password reset, and rate limiting.
+[![Backend CI](https://github.com/pujanrasaili/mini-ecommerce-backend/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/pujanrasaili/mini-ecommerce-backend/actions/workflows/backend-ci.yml)
+
+An authentication and account-management REST API built with Node.js, Express and MongoDB.
+
+The backend provides registration, login, email verification, password recovery, profile management and device-session management for e-commerce applications.
 
 ## Features
 
-- **JWT Authentication** - Access tokens (15min) + Refresh tokens (7d)
-- **Email Verification** - Secure email verification flow
-- **Password Reset** - Forgot/Reset password with secure tokens
-- **Rate Limiting** - Global and auth-specific rate limiting
-- **Security** - Helmet, CORS, bcrypt password hashing, account locking
-- **HttpOnly Cookies** - Secure token storage
-- **Input Validation** - Express-validator with detailed error messages
-- **Modular Architecture** - Clean separation of concerns
+- JWT access and refresh tokens
+- Refresh-token rotation and reuse detection
+- Password hashing using bcrypt
+- Access-token invalidation after password changes and resets
+- Account locking after repeated failed login attempts
+- Email verification and password recovery
+- Password-confirmed email address changes
+- Individual session revocation and logout from all devices
+- Request validation and standardized JSON error responses
+- Configurable rate limiting and reverse proxy settings
+- Health and database readiness endpoints
+- Graceful HTTP and database shutdown
 
-## Tech Stack
+## Technology Stack
 
-- **Runtime**: Node.js 18+
-- **Framework**: Express 4.x
-- **Database**: MongoDB Atlas with Mongoose 8.x
-- **Auth**: JSON Web Tokens (JWT)
-- **Email**: Nodemailer
-- **Validation**: express-validator
-- **Security**: helmet, cors, express-rate-limit
+| Component | Technology |
+|---|---|
+| Runtime | Node.js 24+ |
+| Web framework | Express 4 |
+| Database | MongoDB |
+| ODM | Mongoose 9 |
+| Authentication | JSON Web Tokens |
+| Password hashing | bcryptjs |
+| Email | Nodemailer 10 |
+| Testing | Jest, Supertest, MongoDB Memory Server |
+| Code quality | ESLint |
+| CI | GitHub Actions |
 
-## Project Structure
+## Installation
 
-```
-src/
-├── config/
-│   ├── database.js      # MongoDB connection
-│   └── email.js         # Nodemailer configuration
-├── controllers/
-│   └── authController.js # Authentication logic
-├── middleware/
-│   └── auth.js          # JWT authentication & authorization
-├── models/
-│   └── User.js          # User schema with methods
-├── routes/
-│   └── authRoutes.js    # API route definitions
-├── utils/
-│   ├── errors.js        # Custom error classes
-│   ├── jwt.js           # Token generation/verification
-│   └── response.js      # Standardized API responses
-├── validators/
-│   └── authValidators.js # Request validation rules
-├── app.js               # Express app setup
-└── index.js             # Entry point
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- MongoDB Atlas account
-- Email service (Gmail, SendGrid, etc.)
-
-### Installation
+Clone the repository:
 
 ```bash
-# Clone and navigate
-cd auth-backend
+git clone https://github.com/pujanrasaili/mini-ecommerce-backend.git
+cd mini-ecommerce-backend
+npm ci
+```
 
-# Install dependencies
-npm install
+Create a local environment file from `.env.example`.
 
-# Copy environment file
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Linux or macOS:
+
+```bash
 cp .env.example .env
-
-# Configure .env with your credentials
-# Edit .env with your MongoDB URI, JWT secrets, email credentials
 ```
 
-### Environment Variables
+Configure the MongoDB connection, email service and JWT secrets in `.env`.
 
-```env
-# Server
-PORT=3000
-NODE_ENV=development
-
-# MongoDB Atlas
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/auth-db
-
-# JWT (generate strong secrets for production!)
-JWT_SECRET=your-32-char-min-secret-key
-JWT_EXPIRES_IN=15m
-JWT_REFRESH_SECRET=your-32-char-min-refresh-secret
-JWT_REFRESH_EXPIRES_IN=7d
-
-# Email (Gmail example)
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_SECURE=false
-EMAIL_USER=your-email@gmail.com
-EMAIL_PASS=your-app-password
-EMAIL_FROM=noreply@yourdomain.com
-
-# Frontend URL for email links
-FRONTEND_URL=http://localhost:5173
-
-# Rate Limiting
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX_REQUESTS=100
-AUTH_RATE_LIMIT_MAX=5
-```
-
-### Running the Server
+Generate two separate random JWT secrets using the following command twice:
 
 ```bash
-# Development (with file watching)
-npm run dev
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
-# Production
+Never commit the actual `.env` file or generated secrets.
+
+## Running the Application
+
+```bash
 npm start
 ```
 
-## API Endpoints
+Development mode:
 
-### Public Routes
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | User login |
-| POST | `/api/auth/refresh` | Refresh access token |
-| POST | `/api/auth/verify-email` | Verify email with token |
-| POST | `/api/auth/resend-verification` | Resend verification email |
-| POST | `/api/auth/forgot-password` | Request password reset |
-| POST | `/api/auth/reset-password` | Reset password with token |
-
-### Protected Routes (Require Authentication)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/logout` | Logout (invalidate refresh token) |
-| POST | `/api/auth/logout-all` | Logout from all devices |
-| POST | `/api/auth/change-password` | Change password |
-| GET | `/api/auth/profile` | Get current user profile |
-| PATCH | `/api/auth/profile` | Update profile |
-| GET | `/api/auth/sessions` | List active sessions |
-| DELETE | `/api/auth/sessions` | Revoke specific session |
-
-## Request/Response Examples
-
-### Register
 ```bash
-curl -X POST http://localhost:3000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "user@example.com",
-    "password": "SecurePass123!",
-    "name": "John Doe"
-  }'
+npm run dev
 ```
 
-**Response (201):**
+The example configuration uses port 3000.
+
+## API Endpoints
+
+### Public Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /health | HTTP service health |
+| GET | /ready | Database readiness |
+| POST | /api/auth/register | Register an account |
+| POST | /api/auth/login | Authenticate |
+| POST | /api/auth/refresh | Rotate refresh and access tokens |
+| POST | /api/auth/verify-email | Verify email address |
+| POST | /api/auth/resend-verification | Request verification email |
+| POST | /api/auth/forgot-password | Request password recovery |
+| POST | /api/auth/reset-password | Reset password |
+
+### Authenticated Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/auth/logout | Revoke current refresh session |
+| POST | /api/auth/logout-all | Revoke all refresh sessions |
+| POST | /api/auth/change-password | Change password |
+| GET | /api/auth/profile | Retrieve account profile |
+| PATCH | /api/auth/profile | Update account profile |
+| GET | /api/auth/sessions | List stored sessions |
+| DELETE | /api/auth/sessions | Revoke an individual session |
+
+Protected routes accept a bearer access token or an access-token cookie.
+
+### Registration Example
+
 ```json
 {
-  "success": true,
-  "message": "Registration successful. Please check your email to verify your account.",
-  "data": {
-    "user": {
-      "id": "user_id",
-      "email": "user@example.com",
-      "name": "John Doe",
-      "role": "user",
-      "isEmailVerified": false
-    },
-    "accessToken": "eyJhbGciOiJIUzI1NiIs...",
-    "refreshToken": "eyJhbGciOiJIUzI1NiIs..."
-  }
+  "email": "customer@example.com",
+  "password": "SecurePass123!",
+  "name": "Example Customer"
 }
 ```
 
-### Login
-```bash
-curl -X POST http://localhost:3000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "user@example.com",
-    "password": "SecurePass123!"
-  }'
+Send this JSON body to `POST /api/auth/register`.
+
+### Changing an Email Address
+
+Send the following body to `PATCH /api/auth/profile`:
+
+```json
+{
+  "email": "updated@example.com",
+  "currentPassword": "SecurePass123!"
+}
 ```
 
-### Refresh Token
-```bash
-curl -X POST http://localhost:3000/api/auth/refresh \
-  -H "Content-Type: application/json" \
-  -d '{"refreshToken": "eyJhbGciOiJIUzI1NiIs..."}'
+Changing an email address requires the current password and resets the email verification state.
+
+### Revoking a Session
+
+Retrieve the session ID from `GET /api/auth/sessions`.
+
+Send it to `DELETE /api/auth/sessions`:
+
+```json
+{
+  "sessionId": "507f1f77bcf86cd799439011"
+}
 ```
 
-### Verify Email
-```bash
-curl -X POST http://localhost:3000/api/auth/verify-email \
-  -H "Content-Type: application/json" \
-  -d '{"token": "uuid-token-from-email"}'
-```
+Session listing does not expose refresh tokens.
 
-### Forgot Password
-```bash
-curl -X POST http://localhost:3000/api/auth/forgot-password \
-  -H "Content-Type: application/json" \
-  -d '{"email": "user@example.com"}'
-```
+Revoking a refresh session prevents further refresh operations. Previously issued access tokens may remain valid until expiry unless credentials are changed.
 
-### Reset Password
-```bash
-curl -X POST http://localhost:3000/api/auth/reset-password \
-  -H "Content-Type: application/json" \
-  -d '{
-    "token": "uuid-token-from-email",
-    "password": "NewSecurePass123!"
-  }'
-```
+## Security Configuration
 
-### Get Profile (Authenticated)
-```bash
-curl -X GET http://localhost:3000/api/auth/profile \
-  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
-```
+- Passwords must satisfy the application's complexity policy and must not exceed 72 UTF-8 bytes.
+- JWT secrets must be different and contain at least 32 UTF-8 bytes.
+- Global rate limit: 100 requests per 15 minutes by default.
+- Authentication route rate limit: 5 requests per 15 minutes by default.
+- Access-token lifetime: 15 minutes by default.
+- Refresh-token lifetime: 7 days by default.
+- Email verification token lifetime: 24 hours.
+- Password recovery token lifetime: 1 hour.
+- Database readiness returns HTTP 503 when MongoDB is disconnected.
 
-## Security Features
+The rate limiter uses in-process memory. Multi-instance deployments require a shared rate-limit store.
 
-### Password Requirements
-- Minimum 8 characters
-- At least one uppercase letter
-- At least one lowercase letter
-- At least one number
-- At least one special character (@$!%*?&)
+## Testing and Code Quality
 
-### Account Protection
-- Account locks after 5 failed login attempts (15 min)
-- Refresh token rotation (new token on each refresh)
-- Token reuse detection (invalidates all tokens on reuse)
-- HttpOnly, Secure, SameSite cookies
-- bcrypt with 12 rounds
-
-### Rate Limiting
-- Global: 100 requests per 15 minutes
-- Auth endpoints: 5 requests per 15 minutes
-
-## Email Templates
-
-The system sends two types of emails:
-1. **Email Verification** - 24 hour expiry
-2. **Password Reset** - 1 hour expiry
-
-Customize templates in `src/config/email.js`.
-
-## Testing
+Run the complete test suite:
 
 ```bash
-# Run tests
-npm test
-
-# Watch mode
-npm run test:watch
+npm test -- --runInBand
 ```
 
-## Deployment
+Run linting:
 
-### Production Checklist
-- [ ] Set `NODE_ENV=production`
-- [ ] Use strong JWT secrets (32+ chars)
-- [ ] Enable HTTPS
-- [ ] Configure proper CORS origin
-- [ ] Use environment-specific MongoDB URI
-- [ ] Set up email service (SendGrid, Mailgun, etc.)
-- [ ] Configure reverse proxy (nginx)
-- [ ] Enable MongoDB Atlas IP whitelist
-- [ ] Set up monitoring/logging
-
-### Docker (Optional)
-```dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-COPY . .
-EXPOSE 3000
-CMD ["npm", "start"]
+```bash
+npm run lint
 ```
+
+Audit production dependencies:
+
+```bash
+npm audit --omit=dev
+```
+
+Version 2.0.0 includes 90 automated tests.
+
+The tests use temporary MongoDB instances, dedicated test credentials and isolated email transports. They do not require access to a production database or SMTP account.
+
+GitHub Actions runs tests, linting and production dependency auditing on Windows and Linux.
+
+## Upgrading from Version 1.0.0
+
+- Upgrade Node.js to version 24 or later.
+- Configure separate JWT secrets meeting the minimum length requirement.
+- Users must log in again because authentication token validation has changed.
+- Use session IDs instead of refresh tokens when revoking individual sessions.
+- Supply the current password when changing an email address.
+- Remove any previously created TTL index on `refreshTokens.createdAt` after confirming the database, inspecting its indexes and taking appropriate backups. Removing a schema declaration does not remove an existing database index.
+- Configure `TRUST_PROXY_HOPS` only when the deployment has a trusted reverse proxy.
+
+Existing MongoDB databases and live SMTP delivery should be validated in a staging environment before production deployment.
+
+## Project Structure
+
+```text
+src/
+  config/       Database, email and environment configuration
+  controllers/  Authentication and account operations
+  middleware/   Authentication and error handling
+  models/       User schema and account methods
+  routes/       REST API routes
+  utils/        JWT, response and shutdown utilities
+  validators/   Request validation
+  app.js        Express application factory
+  index.js      Server startup
+tests/          Automated tests
+.github/        Continuous integration workflows
+```
+
+## Release History
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## Author
+
+Pujan Rasaili
+
+BSc (Hons) Software Engineering
+
+University of Bedfordshire
 
 ## License
 
