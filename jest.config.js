@@ -12,5 +12,6 @@ export default {
   coverageReporters: ['text', 'lcov', 'html'],
   verbose: true,
   testTimeout: 10000,
+  setupFiles: ['<rootDir>/tests/setup.js'],
   setupFilesAfterEnv: [],
 };

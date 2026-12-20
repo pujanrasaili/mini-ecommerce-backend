@@ -1,27 +1,43 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
+import { jest, describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import mongoose from 'mongoose';
 import request from 'supertest';
-import app from '../src/app.js';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+
+jest.unstable_mockModule('../src/config/email.js', () => ({
+  sendEmail: jest.fn().mockResolvedValue({}),
+  sendVerificationEmail: jest.fn().mockResolvedValue({}),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue({}),
+}));
+
+const { default: app } = await import('../src/app.js');
 import User from '../src/models/User.js';
 import { generateAccessToken, generateRefreshToken } from '../src/utils/jwt.js';
 
-const TEST_DB_URI = process.env.MONGODB_URI_TEST || 'mongodb://localhost:27017/auth-test';
+
 
 describe('Auth API', () => {
-  let server;
+  const server = app;
+  let mongoServer;
   let testUser;
   let accessToken;
   let refreshToken;
 
   beforeAll(async () => {
-    await mongoose.connect(TEST_DB_URI);
-    server = app.listen(0);
-  });
+    mongoServer = await MongoMemoryServer.create();
+    await mongoose.connect(mongoServer.getUri(), {
+      dbName: 'auth-test',
+    });
+    await User.init();
+  }, 120000);
 
   afterAll(async () => {
-    await mongoose.connection.dropDatabase();
-    await mongoose.connection.close();
-    server.close();
+    try {
+      await mongoose.disconnect();
+    } finally {
+      if (mongoServer) {
+        await mongoServer.stop();
+      }
+    }
   });
 
   beforeEach(async () => {
