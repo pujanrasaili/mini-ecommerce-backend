@@ -2,6 +2,7 @@ import dns from 'dns';
 import dotenv from 'dotenv';
 import app from './app.js';
 import connectDB from './config/database.js';
+import { validateEnvironment } from './config/environment.js';
 
 // 1. Force the DNS resolution to use public DNS servers
 dns.setServers(['1.1.1.1', '8.8.8.8']);
@@ -9,10 +10,12 @@ dns.setServers(['1.1.1.1', '8.8.8.8']);
 // 2. Load the environment variables immediately before anything else runs
 dotenv.config();
 
-const PORT = process.env.PORT || 8000;
+
 
 const startServer = async () => {
   try {
+    const { port: PORT } = validateEnvironment();
+
     // Connect to database
     await connectDB();
 
