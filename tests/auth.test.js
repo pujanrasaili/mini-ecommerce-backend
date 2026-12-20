@@ -58,6 +58,31 @@ describe('Auth API', () => {
     await testUser.save();
   });
 
+  describe('Password hashing middleware', () => {
+    it('stores a password hash instead of plaintext', async () => {
+      const user = await User.findById(testUser._id)
+        .select('+password');
+
+      expect(user.password).not.toBe('TestPass123!');
+      expect(await user.comparePassword('TestPass123!')).toBe(true);
+      expect(await user.comparePassword('WrongPassword123!')).toBe(false);
+    });
+
+    it('does not rehash passwords during ordinary profile updates', async () => {
+      const user = await User.findById(testUser._id)
+        .select('+password');
+
+      const originalHash = user.password;
+      const originalVersion = user.credentialVersion;
+
+      user.name = 'Updated User';
+      await user.save();
+
+      expect(user.password).toBe(originalHash);
+      expect(user.credentialVersion).toBe(originalVersion);
+    });
+  });
+
   describe('POST /api/auth/register', () => {
     it('should register a new user', async () => {
       const res = await request(server)
