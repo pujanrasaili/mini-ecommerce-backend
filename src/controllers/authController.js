@@ -127,15 +127,19 @@ const login = async (req, res, next) => {
 
 const logout = async (req, res, next) => {
   try {
-    const { refreshToken } = req.body;
+    const refreshToken = req.body?.refreshToken || req.cookies?.refreshToken;
 
     if (refreshToken && req.user) {
-      // Remove refresh token from user
-      req.user.removeRefreshToken(refreshToken);
-      await req.user.save();
+      const user = await User.findById(req.user.id).select('+refreshTokens');
+
+      if (!user) {
+        throw new AuthenticationError('User not found');
+      }
+
+      user.removeRefreshToken(refreshToken);
+      await user.save();
     }
 
-    // Clear cookies
     clearTokenCookies(res);
 
     sendSuccess(res, null, 'Logged out successfully');
@@ -146,13 +150,15 @@ const logout = async (req, res, next) => {
 
 const logoutAll = async (req, res, next) => {
   try {
-    if (req.user) {
-      // Remove all refresh tokens
-      req.user.refreshTokens = [];
-      await req.user.save();
+    const user = await User.findById(req.user.id).select('+refreshTokens');
+
+    if (!user) {
+      throw new AuthenticationError('User not found');
     }
 
-    // Clear cookies
+    user.refreshTokens = [];
+    await user.save();
+
     clearTokenCookies(res);
 
     sendSuccess(res, null, 'Logged out from all devices');

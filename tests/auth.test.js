@@ -244,6 +244,36 @@ describe('Auth API', () => {
       expect(refreshRes.body.success).toBe(false);
     });
 
+    it('should logout using a refresh token cookie', async () => {
+      await request(server)
+        .post('/api/auth/logout')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('Cookie', `refreshToken=${refreshToken}`)
+        .send({})
+        .expect(200);
+
+      await request(server)
+        .post('/api/auth/refresh')
+        .send({ refreshToken })
+        .expect(401);
+    });
+
+    it('should logout from every device', async () => {
+      const secondToken = generateRefreshToken(testUser);
+      testUser.addRefreshToken(secondToken, 'second-device', '127.0.0.1');
+      await testUser.save();
+
+      await request(server)
+        .post('/api/auth/logout-all')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      const updatedUser = await User.findById(testUser._id)
+        .select('+refreshTokens');
+
+      expect(updatedUser.refreshTokens).toHaveLength(0);
+    });
+
     it('should change password', async () => {
       const res = await request(server)
         .post('/api/auth/change-password')
