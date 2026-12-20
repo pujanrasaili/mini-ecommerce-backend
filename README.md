@@ -228,13 +228,11 @@ tests/          Automated tests
 
 See [CHANGELOG.md](CHANGELOG.md).
 
-## Author
+## Credits
 
-Pujan Rasaili
+Original classroom project by Milan Yadav.
 
-BSc (Hons) Software Engineering
-
-University of Bedfordshire
+Extended and maintained by Pujan Rasaili.
 
 ## License
 
