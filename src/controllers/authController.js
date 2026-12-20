@@ -250,31 +250,23 @@ const verifyEmail = async (req, res, next) => {
 const resendVerificationEmail = async (req, res, next) => {
   try {
     const { email } = req.body;
-
+    const message = 'If an eligible account exists, a verification email has been sent';
     const user = await User.findOne({ email });
 
-    if (!user) {
-      // Don't reveal if email exists
-      return sendSuccess(res, null, 'If the email exists, a verification email has been sent');
+    if (!user || user.isEmailVerified) {
+      return sendSuccess(res, null, message);
     }
 
-    if (user.isEmailVerified) {
-      throw new ValidationError('Email is already verified');
-    }
-
-    // Generate new verification token
     const verificationToken = user.generateEmailVerificationToken();
     await user.save();
 
-    // Send verification email
     try {
       await sendVerificationEmail(user.email, verificationToken);
-    } catch (emailError) {
-      console.error('Failed to send verification email:', emailError);
-      throw new AppError('Failed to send verification email', 500);
+    } catch {
+      console.error('Verification email delivery failed');
     }
 
-    sendSuccess(res, null, 'Verification email sent');
+    return sendSuccess(res, null, message);
   } catch (error) {
     next(error);
   }
@@ -283,29 +275,23 @@ const resendVerificationEmail = async (req, res, next) => {
 const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-
+    const message = 'If the email exists, a password reset link has been sent';
     const user = await User.findOne({ email });
 
     if (!user) {
-      // Don't reveal if email exists
-      return sendSuccess(res, null, 'If the email exists, a password reset link has been sent');
+      return sendSuccess(res, null, message);
     }
 
-    // Generate password reset token
     const resetToken = user.generatePasswordResetToken();
     await user.save();
 
-    // Send password reset email
     try {
       await sendPasswordResetEmail(user.email, resetToken);
-    } catch (emailError) {
-      console.error('Failed to send password reset email:', emailError);
-      user.clearVerificationTokens();
-      await user.save();
-      throw new AppError('Failed to send password reset email', 500);
+    } catch {
+      console.error('Password reset email delivery failed');
     }
 
-    sendSuccess(res, null, 'Password reset email sent');
+    return sendSuccess(res, null, message);
   } catch (error) {
     next(error);
   }

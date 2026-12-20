@@ -329,6 +329,85 @@ describe('Auth API', () => {
     });
   });
 
+  describe('Account recovery privacy', () => {
+    it('returns identical password recovery responses for known and unknown accounts', async () => {
+      const known = await request(server)
+        .post('/api/auth/forgot-password')
+        .send({ email: testUser.email })
+        .expect(200);
+
+      const unknown = await request(server)
+        .post('/api/auth/forgot-password')
+        .send({ email: 'unknown@example.com' })
+        .expect(200);
+
+      expect(known.body).toEqual(unknown.body);
+    });
+
+    it('does not disclose email verification status', async () => {
+      const verified = await request(server)
+        .post('/api/auth/resend-verification')
+        .send({ email: testUser.email })
+        .expect(200);
+
+      const unknown = await request(server)
+        .post('/api/auth/resend-verification')
+        .send({ email: 'unknown@example.com' })
+        .expect(200);
+
+      expect(verified.body).toEqual(unknown.body);
+
+      testUser.isEmailVerified = false;
+      await testUser.save();
+
+      const unverified = await request(server)
+        .post('/api/auth/resend-verification')
+        .send({ email: testUser.email })
+        .expect(200);
+
+      expect(unverified.body).toEqual(unknown.body);
+    });
+
+    it('returns a generic response when password recovery email fails', async () => {
+      const { sendPasswordResetEmail } = await import('../src/config/email.js');
+
+      sendPasswordResetEmail.mockRejectedValueOnce(new Error('SMTP unavailable'));
+
+      const response = await request(server)
+        .post('/api/auth/forgot-password')
+        .send({ email: testUser.email })
+        .expect(200);
+
+      const unknown = await request(server)
+        .post('/api/auth/forgot-password')
+        .send({ email: 'unknown@example.com' })
+        .expect(200);
+
+      expect(response.body).toEqual(unknown.body);
+    });
+
+    it('returns a generic response when verification email fails', async () => {
+      const { sendVerificationEmail } = await import('../src/config/email.js');
+
+      testUser.isEmailVerified = false;
+      await testUser.save();
+
+      sendVerificationEmail.mockRejectedValueOnce(new Error('SMTP unavailable'));
+
+      const response = await request(server)
+        .post('/api/auth/resend-verification')
+        .send({ email: testUser.email })
+        .expect(200);
+
+      const unknown = await request(server)
+        .post('/api/auth/resend-verification')
+        .send({ email: 'unknown@example.com' })
+        .expect(200);
+
+      expect(response.body).toEqual(unknown.body);
+    });
+  });
+
   describe('Password reset', () => {
     it('should request password reset', async () => {
       const res = await request(server)
