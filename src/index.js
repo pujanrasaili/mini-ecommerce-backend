@@ -1,7 +1,8 @@
 import dns from 'dns';
 import dotenv from 'dotenv';
 import app from './app.js';
-import connectDB from './config/database.js';
+import connectDB, { disconnectDB } from './config/database.js';
+import { closeServer } from './utils/shutdown.js';
 import { validateEnvironment } from './config/environment.js';
 
 // 1. Force the DNS resolution to use public DNS servers
@@ -33,26 +34,37 @@ const startServer = async () => {
     });
 
     // Graceful shutdown
+    let shuttingDown = false;
+
     const shutdown = async (signal) => {
-      console.log(`\n${signal} received. Shutting down gracefully...`);
+      if (shuttingDown) {
+        return;
+      }
 
-      server.close(async () => {
-        console.log('HTTP server closed');
-        process.exit(0);
-      });
+      shuttingDown = true;
+      console.log(`${signal} received. Shutting down gracefully.`);
 
-      // Force close after 10 seconds
-      setTimeout(() => {
+      const timeout = setTimeout(() => {
         console.error('Forced shutdown');
         process.exit(1);
       }, 10000);
+
+      try {
+        await closeServer(server, disconnectDB);
+        clearTimeout(timeout);
+        process.exit(0);
+      } catch {
+        clearTimeout(timeout);
+        console.error('Graceful shutdown failed');
+        process.exit(1);
+      }
     };
 
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));
 
   } catch (error) {
-    console.error('Failed to start server:', error);
+    console.error('Failed to start server:', error.message);
     process.exit(1);
   }
 };
