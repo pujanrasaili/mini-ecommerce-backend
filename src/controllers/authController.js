@@ -405,11 +405,15 @@ const getActiveSessions = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id).select('+refreshTokens');
 
-    const sessions = user.refreshTokens.map(token => ({
-      token: token.token.substring(0, 10) + '...',
-      userAgent: token.userAgent,
-      ip: token.ip,
-      createdAt: token.createdAt,
+    if (!user) {
+      throw new AuthenticationError('User not found');
+    }
+
+    const sessions = user.refreshTokens.map(session => ({
+      id: session._id.toString(),
+      userAgent: session.userAgent,
+      ip: session.ip,
+      createdAt: session.createdAt,
     }));
 
     sendSuccess(res, { sessions }, 'Active sessions retrieved');
@@ -420,10 +424,28 @@ const getActiveSessions = async (req, res, next) => {
 
 const revokeSession = async (req, res, next) => {
   try {
-    const { token } = req.body;
+    const { sessionId } = req.body || {};
+
+    if (typeof sessionId !== 'string' || !/^[a-f0-9]{24}$/i.test(sessionId)) {
+      throw new ValidationError('Invalid session ID');
+    }
 
     const user = await User.findById(req.user.id).select('+refreshTokens');
-    user.removeRefreshToken(token);
+
+    if (!user) {
+      throw new AuthenticationError('User not found');
+    }
+
+    const session = user.refreshTokens.id(sessionId);
+
+    if (!session) {
+      throw new NotFoundError('Session not found');
+    }
+
+    user.refreshTokens = user.refreshTokens.filter(
+      item => !item._id.equals(sessionId)
+    );
+
     await user.save();
 
     sendSuccess(res, null, 'Session revoked');

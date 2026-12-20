@@ -296,6 +296,81 @@ describe('Auth API', () => {
     });
   });
 
+  describe('Session management', () => {
+    it('lists sessions without exposing refresh tokens', async () => {
+      const response = await request(server)
+        .get('/api/auth/sessions')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(response.body.data.sessions).toHaveLength(1);
+
+      const session = response.body.data.sessions[0];
+
+      expect(session.id).toMatch(/^[a-f0-9]{24}$/);
+      expect(session.token).toBeUndefined();
+      expect(session.userAgent).toBe('test-agent');
+    });
+
+    it('revokes an individual session', async () => {
+      const secondToken = generateRefreshToken(testUser);
+      testUser.addRefreshToken(secondToken, 'second-device', '127.0.0.1');
+      await testUser.save();
+
+      const sessionId = testUser.refreshTokens[0]._id.toString();
+
+      await request(server)
+        .delete('/api/auth/sessions')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ sessionId })
+        .expect(200);
+
+      const updated = await User.findById(testUser._id)
+        .select('+refreshTokens');
+
+      expect(updated.refreshTokens).toHaveLength(1);
+      expect(updated.refreshTokens[0].token).toBe(secondToken);
+    });
+
+    it('rejects malformed session IDs', async () => {
+      await request(server)
+        .delete('/api/auth/sessions')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ sessionId: 'invalid' })
+        .expect(400);
+    });
+
+    it('rejects unknown sessions', async () => {
+      await request(server)
+        .delete('/api/auth/sessions')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ sessionId: new mongoose.Types.ObjectId().toString() })
+        .expect(404);
+    });
+
+    it('cannot revoke another account session', async () => {
+      const otherUser = await User.create({
+        email: 'other@example.com',
+        name: 'Other User',
+        password: 'SecurePass123!',
+      });
+
+      otherUser.addRefreshToken(generateRefreshToken(otherUser), 'other-device', '127.0.0.1');
+      await otherUser.save();
+
+      await request(server)
+        .delete('/api/auth/sessions')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ sessionId: otherUser.refreshTokens[0]._id.toString() })
+        .expect(404);
+
+      const updated = await User.findById(otherUser._id)
+        .select('+refreshTokens');
+
+      expect(updated.refreshTokens).toHaveLength(1);
+    });
+  });
+
   describe('Email verification', () => {
     it('should verify email with valid token', async () => {
       const unverifiedUser = await User.create({
