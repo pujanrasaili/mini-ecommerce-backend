@@ -296,6 +296,88 @@ describe('Auth API', () => {
     });
   });
 
+  describe('Profile updates', () => {
+    it('updates a display name without requiring a password', async () => {
+      const response = await request(server)
+        .patch('/api/auth/profile')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ name: 'Updated Name' })
+        .expect(200);
+
+      expect(response.body.data.user.name).toBe('Updated Name');
+    });
+
+    it('requires a password when changing email', async () => {
+      await request(server)
+        .patch('/api/auth/profile')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ email: 'updated@example.com' })
+        .expect(400);
+    });
+
+    it('rejects an incorrect current password', async () => {
+      await request(server)
+        .patch('/api/auth/profile')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({
+          email: 'updated@example.com',
+          currentPassword: 'WrongPassword123!',
+        })
+        .expect(401);
+    });
+
+    it('requires verification of the new email address', async () => {
+      const { sendVerificationEmail } = await import('../src/config/email.js');
+
+      sendVerificationEmail.mockClear();
+
+      const response = await request(server)
+        .patch('/api/auth/profile')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({
+          email: 'updated@example.com',
+          currentPassword: 'TestPass123!',
+        })
+        .expect(200);
+
+      expect(response.body.data.user.email).toBe('updated@example.com');
+      expect(response.body.data.user.isEmailVerified).toBe(false);
+
+      expect(sendVerificationEmail).toHaveBeenCalledWith(
+        'updated@example.com',
+        expect.any(String)
+      );
+    });
+
+    it('invalidates recovery tokens associated with the old email', async () => {
+      const oldVerificationToken = testUser.generateEmailVerificationToken();
+      const oldResetToken = testUser.generatePasswordResetToken();
+      await testUser.save();
+
+      await request(server)
+        .patch('/api/auth/profile')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({
+          email: 'updated@example.com',
+          currentPassword: 'TestPass123!',
+        })
+        .expect(200);
+
+      await request(server)
+        .post('/api/auth/verify-email')
+        .send({ token: oldVerificationToken })
+        .expect(400);
+
+      await request(server)
+        .post('/api/auth/reset-password')
+        .send({
+          token: oldResetToken,
+          password: 'NewPassword123!',
+        })
+        .expect(400);
+    });
+  });
+
   describe('Session management', () => {
     it('lists sessions without exposing refresh tokens', async () => {
       const response = await request(server)

@@ -368,17 +368,41 @@ const getProfile = async (req, res, next) => {
 
 const updateProfile = async (req, res, next) => {
   try {
-    const { name, email } = req.body;
+    const { name, email, currentPassword } = req.body;
 
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(req.user.id).select(
+      '+password +emailVerificationToken +emailVerificationExpires +passwordResetToken +passwordResetExpires'
+    );
+
+    if (!user) {
+      throw new AuthenticationError('User not found');
+    }
+
+    let verificationToken;
 
     if (email && email !== user.email) {
+      if (
+        typeof currentPassword !== 'string' ||
+        !currentPassword ||
+        Buffer.byteLength(currentPassword, 'utf8') > 72
+      ) {
+        throw new ValidationError('Current password is required to change email');
+      }
+
+      if (!(await user.comparePassword(currentPassword))) {
+        throw new AuthenticationError('Current password is incorrect');
+      }
+
       const existingUser = await User.findOne({ email });
+
       if (existingUser) {
         throw new ConflictError('Email already in use');
       }
+
       user.email = email;
-      user.isEmailVerified = false; // Require re-verification
+      user.isEmailVerified = false;
+      user.clearVerificationTokens();
+      verificationToken = user.generateEmailVerificationToken();
     }
 
     if (name) {
@@ -386,6 +410,14 @@ const updateProfile = async (req, res, next) => {
     }
 
     await user.save();
+
+    if (verificationToken) {
+      try {
+        await sendVerificationEmail(user.email, verificationToken);
+      } catch {
+        console.error('Profile verification email delivery failed');
+      }
+    }
 
     sendSuccess(res, {
       user: {
