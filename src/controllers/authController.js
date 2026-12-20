@@ -6,13 +6,12 @@ import {
 } from '../utils/jwt.js';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../config/email.js';
 import {
-  AppError,
   AuthenticationError,
   ValidationError,
   ConflictError,
   NotFoundError
 } from '../utils/errors.js';
-import { sendSuccess, sendError } from '../utils/response.js';
+import { sendSuccess } from '../utils/response.js';
 
 const register = async (req, res, next) => {
   try {
@@ -179,7 +178,7 @@ const refreshAccessToken = async (req, res, next) => {
     let decoded;
     try {
       decoded = verifyRefreshToken(refreshToken);
-    } catch (error) {
+    } catch {
       throw new AuthenticationError('Invalid or expired refresh token');
     }
 

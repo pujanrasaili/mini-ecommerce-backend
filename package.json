@@ -9,7 +9,7 @@
     "dev": "node --watch src/index.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
-    "lint": "eslint src/",
+    "lint": "eslint src/ --max-warnings=0",
     "db:seed": "node src/scripts/seed.js"
   },
   "dependencies": {

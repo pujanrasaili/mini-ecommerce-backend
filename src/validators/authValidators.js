@@ -1,4 +1,4 @@
-import { body, param, query, validationResult } from 'express-validator';
+import { body, validationResult } from 'express-validator';
 
 export const handleValidationErrors = (req, res, next) => {
   const errors = validationResult(req);

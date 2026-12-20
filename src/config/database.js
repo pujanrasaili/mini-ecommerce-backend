@@ -8,7 +8,7 @@ export async function connectDB(uri = process.env.MONGODB_URI) {
       socketTimeoutMS: 45000,
     });
 
-    console.log(`MongoDB Connected: ${connection.connection.host}`);
+    console.info(`MongoDB Connected: ${connection.connection.host}`);
 
     return connection;
   } catch (error) {

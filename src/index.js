@@ -22,7 +22,7 @@ const startServer = async () => {
 
     // Start server
     const server = app.listen(PORT, () => {
-      console.log(`
+      console.info(`
 ╔═══════════════════════════════════════════════════════════╗
 ║  Auth Backend Server                                      ║
 ║  ──────────────────────────────────────────────────────   ║
@@ -42,7 +42,7 @@ const startServer = async () => {
       }
 
       shuttingDown = true;
-      console.log(`${signal} received. Shutting down gracefully.`);
+      console.info(`${signal} received. Shutting down gracefully.`);
 
       const timeout = setTimeout(() => {
         console.error('Forced shutdown');
