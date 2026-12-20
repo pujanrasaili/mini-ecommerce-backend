@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 
 const userSchema = new mongoose.Schema({
   email: {
@@ -92,7 +92,7 @@ userSchema.pre('save', async function (next) {
   try {
     const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
-    this.credentialVersion = uuidv4();
+    this.credentialVersion = randomUUID();
     next();
   } catch (error) {
     next(error);
@@ -106,14 +106,14 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 
 // Method to generate email verification token
 userSchema.methods.generateEmailVerificationToken = function () {
-  this.emailVerificationToken = uuidv4();
+  this.emailVerificationToken = randomUUID();
   this.emailVerificationExpires = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
   return this.emailVerificationToken;
 };
 
 // Method to generate password reset token
 userSchema.methods.generatePasswordResetToken = function () {
-  this.passwordResetToken = uuidv4();
+  this.passwordResetToken = randomUUID();
   this.passwordResetExpires = Date.now() + 60 * 60 * 1000; // 1 hour
   return this.passwordResetToken;
 };
